@@ -25,6 +25,7 @@ const adminRoutes = require('./routes/adminRoutes');
 const authRoutes = require('./routes/authRoutes');
 const fitnessRoutes = require('./routes/fitnessRoutes');
 const movementRoutes = require('./routes/movementRoutes');
+const coachRoutes = require('./routes/coachRoutes');
 
 const app = express();
 const PORT = process.env.PORT || 3000; 
@@ -132,6 +133,9 @@ app.use('/api/fitness', fitnessRoutes);
 
 // 🎥 Form-check clips (client uploads, coach review)
 app.use('/api/movement', movementRoutes);
+
+// 🧑‍🏫 Coach views of Fit clients (role admin only)
+app.use('/api/coach', coachRoutes);
 
 // Stripe Checkout Session
 app.post('/api/create-checkout-session', protect, async (req, res, next) => {
