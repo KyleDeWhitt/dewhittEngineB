@@ -16,6 +16,7 @@ const Project = require('./models/Project.js');
 const WorkoutLog = require('./models/WorkoutLog.js');
 const DailyLog = require('./models/DailyLog.js');
 const FoodLog = require('./models/FoodLog.js');
+const MovementClip = require('./models/MovementClip.js');
 
 const { protect } = require('./middleware/auth'); 
 const userRoutes = require('./routes/userRoutes'); 
@@ -23,6 +24,7 @@ const adminRoutes = require('./routes/adminRoutes');
 // 👇 NEW IMPORT
 const authRoutes = require('./routes/authRoutes');
 const fitnessRoutes = require('./routes/fitnessRoutes');
+const movementRoutes = require('./routes/movementRoutes');
 
 const app = express();
 const PORT = process.env.PORT || 3000; 
@@ -67,6 +69,8 @@ User.hasMany(DailyLog, { foreignKey: 'userId', onDelete: 'CASCADE' });
 DailyLog.belongsTo(User, { foreignKey: 'userId' });
 User.hasMany(FoodLog, { foreignKey: 'userId', onDelete: 'CASCADE' });
 FoodLog.belongsTo(User, { foreignKey: 'userId' });
+User.hasMany(MovementClip, { foreignKey: 'userId', onDelete: 'CASCADE' });
+MovementClip.belongsTo(User, { foreignKey: 'userId' });
 
 // ------------------------------------------------------------------
 // --- 3. STRIPE WEBHOOK ---
@@ -111,6 +115,9 @@ app.post('/webhook', express.raw({ type: 'application/json' }), async (req, res)
 // ------------------------------------------------------------------
 // --- 4. STANDARD MIDDLEWARE ---
 // ------------------------------------------------------------------
+// Form-check clips carry body-tracking data, so they get a bigger limit than the 100kb default.
+// Must come before the global parser (which then skips the already-parsed body).
+app.use('/api/movement', express.json({ limit: '5mb' }));
 app.use(express.json());
 
 // ------------------------------------------------------------------
@@ -122,6 +129,9 @@ app.use('/api/auth', authRoutes);
 
 // 🏋️ Fitness Routes (Dashboard, Workouts, Daily Logs)
 app.use('/api/fitness', fitnessRoutes);
+
+// 🎥 Form-check clips (client uploads, coach review)
+app.use('/api/movement', movementRoutes);
 
 // Stripe Checkout Session
 app.post('/api/create-checkout-session', protect, async (req, res, next) => {
