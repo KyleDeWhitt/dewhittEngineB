@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const User = require('../models/User');
 const Project = require('../models/Project');
+const Lead = require('../models/Lead');
 const { protect } = require('../middleware/auth');
 
 // Middleware: Only allow users with role="admin"
@@ -53,6 +54,40 @@ router.put('/project/:userId', protect, adminOnly, async (req, res) => {
     } catch (error) {
         console.error(error);
         res.status(500).json({ message: 'Update failed' });
+    }
+});
+
+// GET /api/admin/leads - Every website lead, newest first
+router.get('/leads', protect, adminOnly, async (req, res) => {
+    try {
+        const leads = await Lead.findAll({ order: [['createdAt', 'DESC']] });
+        res.json({ success: true, statuses: Lead.STATUSES, leads });
+    } catch (error) {
+        console.error('Admin leads error:', error);
+        res.status(500).json({ message: 'Failed to load leads.' });
+    }
+});
+
+// PUT /api/admin/leads/:id - Move a lead through the pipeline and keep notes
+router.put('/leads/:id', protect, adminOnly, async (req, res) => {
+    try {
+        const lead = await Lead.findByPk(req.params.id);
+        if (!lead) return res.status(404).json({ message: 'Lead not found.' });
+
+        const { status, notes } = req.body;
+        if (status !== undefined) {
+            if (!Lead.STATUSES.includes(status)) return res.status(400).json({ message: 'Unknown status.' });
+            lead.status = status;
+        }
+        if (notes !== undefined) {
+            if (typeof notes !== 'string' || notes.length > 5000) return res.status(400).json({ message: 'Notes must be under 5000 characters.' });
+            lead.notes = notes.trim() || null;
+        }
+        await lead.save();
+        res.json({ success: true, lead });
+    } catch (error) {
+        console.error('Admin lead update error:', error);
+        res.status(500).json({ message: 'Update failed.' });
     }
 });
 

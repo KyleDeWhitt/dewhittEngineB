@@ -24,6 +24,7 @@ const adminRoutes = require('./routes/adminRoutes');
 // 👇 NEW IMPORT
 const authRoutes = require('./routes/authRoutes');
 const fitnessRoutes = require('./routes/fitnessRoutes');
+const leadRoutes = require('./routes/leadRoutes');
 const movementRoutes = require('./routes/movementRoutes');
 const coachRoutes = require('./routes/coachRoutes');
 
@@ -130,6 +131,9 @@ app.use('/api/auth', authRoutes);
 
 // 🏋️ Fitness Routes (Dashboard, Workouts, Daily Logs)
 app.use('/api/fitness', fitnessRoutes);
+
+// 📥 Website leads (homepage "free preview" form)
+app.use('/api/leads', leadRoutes);
 
 // 🎥 Form-check clips (client uploads, coach review)
 app.use('/api/movement', movementRoutes);
