@@ -1,7 +1,7 @@
 const { DataTypes } = require('sequelize');
 const { sequelize } = require('../config/database');
 
-// A sales lead from the homepage "free homepage preview" form.
+// A sales lead from the homepage contact form.
 // (Not a user account - these are people who have not signed up for anything.)
 const Lead = sequelize.define('Lead', {
     id: {
@@ -10,7 +10,7 @@ const Lead = sequelize.define('Lead', {
         autoIncrement: true
     },
     // Which way they came in, from the form's first question:
-    // no-site (wants a homepage preview) | has-site (wants a redesign preview + review) | question
+    // no-site (no website yet) | has-site (has one that is not bringing in work) | question
     path: {
         type: DataTypes.STRING(20),
         allowNull: false
@@ -107,7 +107,7 @@ const Lead = sequelize.define('Lead', {
 });
 
 // The pipeline stages, in order. The admin dashboard offers exactly these.
-Lead.STATUSES = ['New', 'Contacted', 'Preview sent', 'Call booked', 'Won', 'Lost'];
+Lead.STATUSES = ['New', 'Contacted', 'Call booked', 'Proposal sent', 'Won', 'Lost'];
 Lead.PATHS = ['no-site', 'has-site', 'question'];
 Lead.CONTACT_METHODS = ['call', 'text', 'email'];
 

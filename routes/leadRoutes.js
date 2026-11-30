@@ -10,8 +10,8 @@ const LEAD_EMAIL_FROM = process.env.LEAD_EMAIL_FROM || 'DeWhitt Designs <no-repl
 const BUSINESS_PHONE = process.env.BUSINESS_PHONE || '971-888-3720';
 
 const PATH_LABELS = {
-    'no-site': 'No website: free homepage preview',
-    'has-site': 'Has a website: free redesign preview',
+    'no-site': 'No website yet',
+    'has-site': 'Has a website that is not bringing in work',
     'question': 'Question'
 };
 const CONTACT_LABELS = { call: 'Call', text: 'Text', email: 'Email' };
@@ -104,28 +104,17 @@ const safeFirstName = (name) => {
     return /^[\p{L}][\p{L}'-]{0,29}$/u.test(first) ? first : '';
 };
 
-const CONFIRMATIONS = {
-    'no-site': {
-        subject: 'Your free homepage preview is in the works',
-        next: 'We are designing a homepage for your business. Within 2 business days you will get a link to see it, free and with no strings attached.'
-    },
-    'has-site': {
-        subject: 'Your free redesign preview is in the works',
-        next: 'We are looking over your current website and designing a new version of your homepage. Within 2 business days you will get a link to see it, along with a short, plain-English list of what is costing you calls today.'
-    },
-    'question': {
-        subject: 'We got your question',
-        next: 'We will get back to you within 1 business day.'
-    }
-};
+// How we said we'd reach them (their pick on the form; a fixed word, never their own text)
+const REACH = { text: 'text you', call: 'call you', email: 'email you' };
 
 // Instant "we got it" email to the visitor, so they know what happens next.
 async function confirmToLead(lead) {
     if (!process.env.RESEND_API_KEY) return;
     const first = safeFirstName(lead.name);
-    const c = CONFIRMATIONS[lead.path] || CONFIRMATIONS.question;
-    const pricing = lead.path === 'question' ? '' :
-        '<p>If you like what you see, we build the whole site for a flat $500 (3 pages, built to get calls). If not, no hard feelings and no follow-up calls.</p>';
+    const c = {
+        subject: lead.path === 'question' ? 'We got your question' : 'We got your request - DeWhitt Designs',
+        next: `We will ${REACH[lead.preferredContact] || 'get back to you'} within 1 business day${lead.path === 'question' ? ' with an answer' : ' to talk about your business and what you need'}.`
+    };
 
     await sendEmail({
         to: lead.email,
@@ -135,7 +124,6 @@ async function confirmToLead(lead) {
         html: `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.55;color:#1d2330;max-width:520px">
 <p>Hi${first ? ` ${esc(first)}` : ''},</p>
 <p>Thanks for reaching out to DeWhitt Designs. ${esc(c.next)}</p>
-${pricing}
 <p>Want to talk sooner? Call or text <a href="tel:+1${BUSINESS_PHONE.replace(/\D/g, '')}" style="color:#9a7b00">${esc(BUSINESS_PHONE)}</a>, or just reply to this email.</p>
 <p>DeWhitt Designs<br><a href="https://dewhittdesigns.com" style="color:#9a7b00">dewhittdesigns.com</a></p>
 <p style="color:#888;font-size:12px;margin-top:24px">You are getting this because someone entered this address on the form at dewhittdesigns.com. If that was not you, you can ignore this email; we won't send more.</p>
