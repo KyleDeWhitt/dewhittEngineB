@@ -8,7 +8,8 @@ const DailyLog = require('../models/DailyLog');
 const FoodLog = require('../models/FoodLog');
 
 // --- Helpers ---
-const { computeCalorieTarget, streakFromDates, prsFromWorkouts } = require('../lib/fitnessStats');
+const { computeCalorieBudget, streakFromDates, prsFromWorkouts } = require('../lib/fitnessStats');
+const { searchFoods } = require('../lib/foodSearch');
 
 const pad = (n) => String(n).padStart(2, '0');
 
@@ -44,6 +45,7 @@ router.get('/overview', protect, async (req, res) => {
             attributes: ['id', 'first_name', 'last_name', 'email', 'planTier', 'height', 'currentWeight', 'goalWeight', 'startWeight', 'unit', 'gender', 'age', 'activityLevel', 'goalType']
         });
         if (!user) return res.status(404).json({ message: 'User not found.' });
+        const budget = computeCalorieBudget(user);
 
         const dates = lastNDates(7);
         const today = dates[dates.length - 1];
@@ -119,7 +121,8 @@ router.get('/overview', protect, async (req, res) => {
                 age: user.age,
                 activityLevel: user.activityLevel,
                 goalType: user.goalType,
-                calorieTarget: computeCalorieTarget(user),
+                calorieTarget: budget ? budget.target : null,
+                exerciseBuiltIn: budget ? budget.exerciseBuiltIn : null,
                 isComplete: !!(user.height && user.currentWeight && user.goalWeight && user.gender && user.age)
             },
             weight: {
@@ -381,37 +384,15 @@ router.delete('/foods/:id', protect, async (req, res) => {
     }
 });
 
-// --- GET /api/fitness/food-search?q= (Open Food Facts, no API key required) ---
+// --- GET /api/fitness/food-search?q= (USDA FoodData Central, Open Food Facts as backup) ---
 router.get('/food-search', protect, async (req, res) => {
-    const q = (req.query.q || '').trim();
+    const q = (req.query.q || '').trim().slice(0, 100);
     if (!q) return res.json({ success: true, results: [] });
-
-    let data = null;
-    for (let attempt = 0; attempt < 2 && !data; attempt++) {
-        try {
-            const url = 'https://world.openfoodfacts.org/cgi/search.pl?search_terms=' + encodeURIComponent(q) +
-                '&search_simple=1&action=process&json=1&page_size=12';
-            const r = await fetch(url, { headers: { 'User-Agent': 'DeWhittFit/1.0 (local dev)' } });
-            if (r.ok) data = await r.json();
-        } catch (e) { /* retry */ }
-        if (!data) await new Promise(res => setTimeout(res, 400));
-    }
-    if (!data) {
+    const { results, source } = await searchFoods(q);
+    if (!results.length && !source) {
         return res.json({ success: true, results: [], error: 'Food database unavailable \u2014 enter macros manually.' });
     }
-
-    const results = (data.products || [])
-        .filter(p => p.product_name && p.nutriments)
-        .map(p => ({
-            name: p.product_name + (p.brands ? ' (' + p.brands.split(',')[0] + ')' : ''),
-            serving: '100 g',
-            calories: Math.round(Number(p.nutriments['energy-kcal_100g'] || p.nutriments['energy_100g'] || 0)),
-            protein: round1(p.nutriments.proteins_100g),
-            carbs: round1(p.nutriments.carbohydrates_100g),
-            fat: round1(p.nutriments.fat_100g),
-        }))
-        .filter(x => x.calories > 0 || x.protein > 0);
-    res.json({ success: true, results });
+    res.json({ success: true, results, source });
 });
 
 // --- GET /api/fitness/prs (all-time personal records from loaded lifts) ---
